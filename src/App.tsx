@@ -10,8 +10,9 @@ import {
   FilterBar,
   FileList,
   ContextMenu,
+  getDateRange,
 } from "./components";
-import type { ArchivedFile, Category, ContextMenuState } from "./components";
+import type { ArchivedFile, Category, ContextMenuState, DatePreset } from "./components";
 import "./App.css";
 
 // 整理结果类型
@@ -42,6 +43,7 @@ function App() {
   const [isFlashing, setIsFlashing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<Category>("All");
+  const [dateFilter, setDateFilter] = useState<DatePreset>("all");
   const [opacity, setOpacity] = useState(0.88);
   const [contextMenu, setContextMenu] = useState<ContextMenuState>({
     visible: false,
@@ -51,11 +53,24 @@ function App() {
   });
 
   // ========== 计算属性 ==========
-  // 根据搜索和分类过滤文件列表
+  // 根据搜索、分类和日期过滤文件列表
   const filteredFiles = files.filter((file) => {
     const matchesSearch = file.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === "All" || file.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+    
+    // 日期筛选 - 使用 date_folder 字段 (格式: "2026-02")
+    let matchesDate = true;
+    if (dateFilter !== "all" && file.date_folder) {
+      const { start } = getDateRange(dateFilter);
+      if (start) {
+        // 将 date_folder (如 "2026-02") 转换为该月第一天
+        const [year, month] = file.date_folder.split("-").map(Number);
+        const fileDate = new Date(year, month - 1, 1);
+        matchesDate = fileDate >= start;
+      }
+    }
+    
+    return matchesSearch && matchesCategory && matchesDate;
   });
 
   // ========== 数据加载 ==========
@@ -200,6 +215,8 @@ function App() {
           onSearchChange={setSearchQuery}
           selectedCategory={selectedCategory}
           onCategoryChange={setSelectedCategory}
+          dateFilter={dateFilter}
+          onDateFilterChange={setDateFilter}
         />
 
         {/* 文件列表 */}

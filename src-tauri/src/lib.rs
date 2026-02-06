@@ -26,6 +26,7 @@ pub struct AppSettings {
     pub opacity: f64,
     pub width: u32,
     pub height: u32,
+    pub always_on_top: bool,
 }
 
 impl Default for AppSettings {
@@ -34,6 +35,7 @@ impl Default for AppSettings {
             opacity: 0.88,
             width: 320,
             height: 450,
+            always_on_top: true,
         }
     }
 }
@@ -415,6 +417,7 @@ fn update_settings(
     opacity: Option<f64>,
     width: Option<u32>,
     height: Option<u32>,
+    always_on_top: Option<bool>,
     state: tauri::State<AppState>,
     app: tauri::AppHandle,
 ) -> Result<AppSettings, String> {
@@ -429,6 +432,9 @@ fn update_settings(
     if let Some(h) = height {
         settings.height = h.clamp(300, 1000);
     }
+    if let Some(top) = always_on_top {
+        settings.always_on_top = top;
+    }
     
     // Apply settings to main window
     if let Some(window) = app.get_webview_window("main") {
@@ -436,6 +442,7 @@ fn update_settings(
             width: settings.width,
             height: settings.height,
         }));
+        let _ = window.set_always_on_top(settings.always_on_top);
         // Emit event to frontend for opacity update
         let _ = window.emit("settings-changed", settings.clone());
     }
@@ -508,6 +515,7 @@ pub fn run() {
                             width: loaded_settings.width,
                             height: loaded_settings.height,
                         }));
+                        let _ = window.set_always_on_top(loaded_settings.always_on_top);
                     }
                 }
                 Err(e) => {

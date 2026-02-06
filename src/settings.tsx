@@ -7,6 +7,7 @@ interface Settings {
   opacity: number;
   width: number;
   height: number;
+  always_on_top: boolean;
 }
 
 function SettingsApp() {
@@ -14,6 +15,7 @@ function SettingsApp() {
     opacity: 0.88,
     width: 320,
     height: 450,
+    always_on_top: true,
   });
   const [loading, setLoading] = useState(true);
 
@@ -32,7 +34,7 @@ function SettingsApp() {
     }
   };
 
-  const updateSetting = async (key: keyof Settings, value: number) => {
+  const updateSetting = async (key: keyof Settings, value: number | boolean) => {
     const newSettings = { ...settings, [key]: value };
     setSettings(newSettings);
 
@@ -41,6 +43,7 @@ function SettingsApp() {
         opacity: key === "opacity" ? value : undefined,
         width: key === "width" ? value : undefined,
         height: key === "height" ? value : undefined,
+        alwaysOnTop: key === "always_on_top" ? value : undefined,
       });
     } catch (error) {
       console.error("更新设置失败:", error);
@@ -75,6 +78,25 @@ function SettingsApp() {
             <span>30%</span>
             <span>100%</span>
           </div>
+        </div>
+      </div>
+
+      <div className="settings-section">
+        <h2 className="section-title">窗口行为</h2>
+
+        <div className="setting-item toggle-item">
+          <div className="setting-header">
+            <label>窗口置顶</label>
+            <span className="setting-hint">保持窗口在其他窗口之上</span>
+          </div>
+          <label className="toggle-switch">
+            <input
+              type="checkbox"
+              checked={settings.always_on_top}
+              onChange={(e) => updateSetting("always_on_top", e.target.checked)}
+            />
+            <span className="toggle-slider"></span>
+          </label>
         </div>
       </div>
 

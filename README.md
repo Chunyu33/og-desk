@@ -2,7 +2,7 @@
 
 一款轻量级桌面文件整理工具，帮助你快速归档和管理桌面文件。
 
-![ogDesk](https://img.shields.io/badge/version-0.1.0-green)
+![ogDesk](https://img.shields.io/badge/version-1.0.0-green)
 ![Tauri](https://img.shields.io/badge/Tauri-2.0-blue)
 ![React](https://img.shields.io/badge/React-18-61dafb)
 
