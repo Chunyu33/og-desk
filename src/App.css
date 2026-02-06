@@ -1,0 +1,308 @@
+@import "tailwindcss";
+
+/**
+ * ogDesk 样式表
+ * 采用 Glassmorphism（毛玻璃）设计风格
+ * 主题色：绿色 #4caf50
+ */
+
+:root {
+  --primary: #4caf50;
+  --primary-light: #81c784;
+  --primary-dark: #388e3c;
+  --primary-rgb: 76, 175, 80;
+  
+  font-family: "Segoe UI", Inter, Avenir, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #e8e8e8;
+  background: transparent;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* 外层容器 - 完全透明 */
+.app-container {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  padding: 4px;
+}
+
+/* 主拖放区域 - 毛玻璃效果 */
+.drop-zone {
+  width: 100%;
+  height: 100%;
+  background: rgba(18, 24, 20, 0.88);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(76, 175, 80, 0.15);
+  border-radius: 12px;
+  box-shadow: 
+    0 4px 24px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.drop-zone.drag-over {
+  border-color: rgba(var(--primary-rgb), 0.6);
+  background: rgba(76, 175, 80, 0.08);
+  box-shadow: 
+    0 4px 24px rgba(0, 0, 0, 0.4),
+    0 0 20px rgba(var(--primary-rgb), 0.15);
+}
+
+.drop-zone.flash {
+  animation: flash-border 0.5s ease;
+}
+
+@keyframes flash-border {
+  0% {
+    border-color: rgba(var(--primary-rgb), 0.8);
+    box-shadow: 
+      0 4px 24px rgba(0, 0, 0, 0.4),
+      0 0 30px rgba(var(--primary-rgb), 0.4);
+  }
+  100% {
+    border-color: rgba(76, 175, 80, 0.15);
+    box-shadow: 
+      0 4px 24px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  }
+}
+
+/* 头部区域 - 支持拖拽移动窗口 */
+.drop-zone-header {
+  padding: 20px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
+  background: linear-gradient(180deg, rgba(76, 175, 80, 0.08) 0%, transparent 100%);
+  transition: all 0.2s ease;
+}
+
+.drop-zone-header:hover {
+  background: linear-gradient(180deg, rgba(76, 175, 80, 0.12) 0%, transparent 100%);
+}
+
+.drop-zone-header:active {
+  cursor: grabbing;
+}
+
+.drop-zone-header.drag-over {
+  background: linear-gradient(180deg, rgba(76, 175, 80, 0.2) 0%, transparent 100%);
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.drop-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--primary);
+  opacity: 0.9;
+}
+
+.drop-text {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+}
+
+/* 筛选栏 */
+.filter-bar {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  flex-shrink: 0;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.search-input::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.search-input:focus {
+  border-color: rgba(var(--primary-rgb), 0.5);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.category-tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.category-tab {
+  flex: 1;
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.category-tab:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.category-tab.active {
+  background: rgba(var(--primary-rgb), 0.15);
+  border-color: rgba(var(--primary-rgb), 0.3);
+  color: var(--primary-light);
+}
+
+/* 文件列表容器 */
+.files-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.files-container::-webkit-scrollbar {
+  width: 4px;
+}
+
+.files-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.files-container::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+}
+
+.files-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.empty-hint {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.3);
+  padding: 30px 20px;
+  font-size: 12px;
+}
+
+.files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 文件项 */
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.file-item:hover {
+  background: rgba(var(--primary-rgb), 0.1);
+  border-color: rgba(var(--primary-rgb), 0.2);
+}
+
+.file-item:active {
+  transform: scale(0.99);
+}
+
+.file-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.file-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+}
+
+.file-date {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 4px;
+}
+
+/* 右键菜单 */
+.context-menu {
+  position: fixed;
+  background: rgba(24, 28, 24, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  z-index: 1000;
+  min-width: 140px;
+}
+
+.context-menu-item {
+  padding: 10px 14px;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  transition: all 0.15s ease;
+}
+
+.context-menu-item:hover {
+  background: rgba(var(--primary-rgb), 0.2);
+  color: #fff;
+}
+
+.context-menu-item:not(:last-child) {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}

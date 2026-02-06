@@ -1,0 +1,190 @@
+/**
+ * ogDesk - 桌面文件整理应用
+ * 主应用组件，负责整体布局和状态管理
+ */
+import { useState, useEffect, useCallback } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import {
+  DropZoneHeader,
+  FilterBar,
+  FileList,
+  ContextMenu,
+} from "./components";
+import type { ArchivedFile, Category, ContextMenuState } from "./components";
+import "./App.css";
+
+// 整理结果类型
+interface OrganizeResult {
+  success: boolean;
+  source_path: string;
+  target_path: string;
+  message: string;
+}
+
+// Tauri 拖放事件载荷类型
+interface DragDropPayload {
+  paths: string[];
+  position: { x: number; y: number };
+}
+
+function App() {
+  // ========== 状态定义 ==========
+  const [files, setFiles] = useState<ArchivedFile[]>([]);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [isFlashing, setIsFlashing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<Category>("All");
+  const [contextMenu, setContextMenu] = useState<ContextMenuState>({
+    visible: false,
+    x: 0,
+    y: 0,
+    file: null,
+  });
+
+  // ========== 计算属性 ==========
+  // 根据搜索和分类过滤文件列表
+  const filteredFiles = files.filter((file) => {
+    const matchesSearch = file.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = selectedCategory === "All" || file.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  // ========== 数据加载 ==========
+  // 从后端加载已归档文件列表
+  const loadArchivedFiles = useCallback(async () => {
+    try {
+      const archivedFiles = await invoke<ArchivedFile[]>("get_archived_files");
+      setFiles(archivedFiles);
+    } catch (error) {
+      console.error("加载归档文件失败:", error);
+    }
+  }, []);
+
+  // 初始加载
+  useEffect(() => {
+    loadArchivedFiles();
+  }, [loadArchivedFiles]);
+
+  // ========== 事件监听 ==========
+  // 点击任意位置关闭右键菜单
+  useEffect(() => {
+    const handleClick = () => {
+      setContextMenu((prev) => ({ ...prev, visible: false }));
+    };
+    document.addEventListener("click", handleClick);
+    return () => document.removeEventListener("click", handleClick);
+  }, []);
+
+  // 监听 Tauri 原生拖放事件
+  useEffect(() => {
+    const setupDragListeners = async () => {
+      // 文件拖入窗口
+      const unlistenEnter = await listen("tauri://drag-enter", () => {
+        setIsDragOver(true);
+      });
+
+      // 文件离开窗口
+      const unlistenLeave = await listen("tauri://drag-leave", () => {
+        setIsDragOver(false);
+      });
+
+      // 文件放下 - 执行整理
+      const unlistenDrop = await listen<DragDropPayload>("tauri://drag-drop", async (event) => {
+        setIsDragOver(false);
+        const paths = event.payload.paths;
+        
+        for (const filePath of paths) {
+          try {
+            const result = await invoke<OrganizeResult>("organize_file", { filePath });
+            if (result.success) {
+              // 成功时触发闪烁动画
+              setIsFlashing(true);
+              setTimeout(() => setIsFlashing(false), 500);
+            }
+          } catch (error) {
+            console.error("整理文件失败:", error);
+          }
+        }
+        // 刷新文件列表
+        await loadArchivedFiles();
+      });
+
+      return () => {
+        unlistenEnter();
+        unlistenLeave();
+        unlistenDrop();
+      };
+    };
+
+    const cleanup = setupDragListeners();
+    return () => {
+      cleanup.then((fn) => fn && fn());
+    };
+  }, [loadArchivedFiles]);
+
+  // ========== 事件处理 ==========
+  // 阻止默认拖放行为
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  // 右键菜单
+  const handleContextMenu = (e: React.MouseEvent, file: ArchivedFile) => {
+    e.preventDefault();
+    setContextMenu({
+      visible: true,
+      x: e.clientX,
+      y: e.clientY,
+      file,
+    });
+  };
+
+  const closeContextMenu = () => {
+    setContextMenu((prev) => ({ ...prev, visible: false }));
+  };
+
+  // ========== 渲染 ==========
+  return (
+    <main className="app-container">
+      <div
+        className={`drop-zone ${isDragOver ? "drag-over" : ""} ${isFlashing ? "flash" : ""}`}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+      >
+        {/* 头部拖拽区域 - 支持拖动窗口 */}
+        <DropZoneHeader isDragOver={isDragOver} />
+
+        {/* 搜索和分类筛选栏 */}
+        <FilterBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          selectedCategory={selectedCategory}
+          onCategoryChange={setSelectedCategory}
+        />
+
+        {/* 文件列表 */}
+        <div className="files-container">
+          {filteredFiles.length === 0 ? (
+            <p className="empty-hint">
+              {files.length === 0 ? "暂无归档文件" : "无匹配结果"}
+            </p>
+          ) : (
+            <FileList files={filteredFiles} onContextMenu={handleContextMenu} />
+          )}
+        </div>
+      </div>
+
+      {/* 右键上下文菜单 */}
+      <ContextMenu state={contextMenu} onClose={closeContextMenu} />
+    </main>
+  );
+}
+
+export default App;
