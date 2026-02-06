@@ -23,7 +23,7 @@ export function DropZoneHeader({ isDragOver }: DropZoneHeaderProps) {
       className={`drop-zone-header ${isDragOver ? "drag-over" : ""}`}
       onMouseDown={startDrag}
     >
-      <div className="header-content">
+      <div className="header-content" title="此区域可拖动窗口">
         <svg className="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path d="M12 2L12 16M12 16L7 11M12 16L17 11" strokeLinecap="round" strokeLinejoin="round"/>
           <path d="M4 20H20" strokeLinecap="round"/>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#2d3a2d"/>
+      <stop offset="100%" style="stop-color:#1a231a"/>
+    </linearGradient>
+    <linearGradient id="boxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#66bb6a"/>
+      <stop offset="100%" style="stop-color:#43a047"/>
+    </linearGradient>
+    <linearGradient id="arrowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#a5d6a7"/>
+      <stop offset="100%" style="stop-color:#81c784"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- 背景圆角矩形 -->
+  <rect x="32" y="32" width="448" height="448" rx="80" ry="80" fill="url(#bgGrad)"/>
+  
+  <!-- 收纳盒主体 -->
+  <path d="M128 280 L128 360 Q128 380 148 380 L364 380 Q384 380 384 360 L384 280 Z" 
+        fill="url(#boxGrad)" opacity="0.9"/>
+  
+  <!-- 收纳盒顶部边缘 -->
+  <path d="M108 260 L108 290 Q108 300 118 300 L394 300 Q404 300 404 290 L404 260 Q404 250 394 250 L118 250 Q108 250 108 260 Z" 
+        fill="url(#boxGrad)"/>
+  
+  <!-- 向下箭头 -->
+  <path d="M256 120 L256 200 M200 160 L256 220 L312 160" 
+        stroke="url(#arrowGrad)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  
+  <!-- 文件图标 (小) -->
+  <rect x="180" y="310" width="50" height="55" rx="6" fill="#e8f5e9" opacity="0.85"/>
+  <rect x="231" y="320" width="50" height="55" rx="6" fill="#c8e6c9" opacity="0.85"/>
+  <rect x="282" y="310" width="50" height="55" rx="6" fill="#a5d6a7" opacity="0.85"/>
+</svg>

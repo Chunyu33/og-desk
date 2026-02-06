@@ -37,14 +37,17 @@ html, body, #root {
   background: transparent;
 }
 
-/* 外层容器 - 完全透明 */
+/* 外层容器 - 完全透明，无边距 */
 .app-container {
   height: 100%;
   width: 100%;
   display: flex;
   flex-direction: column;
   background: transparent;
-  padding: 4px;
+  padding: 0;
+  margin: 0;
+  border-radius: 8px;
+  overflow: hidden;
 }
 
 /* 主拖放区域 - 毛玻璃效果 */
@@ -54,41 +57,28 @@ html, body, #root {
   background: rgba(18, 24, 20, 0.88);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(76, 175, 80, 0.15);
-  border-radius: 12px;
-  box-shadow: 
-    0 4px 24px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  border: none;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: all 0.3s ease;
+  transition: background 0.3s ease;
 }
 
 .drop-zone.drag-over {
-  border-color: rgba(var(--primary-rgb), 0.6);
-  background: rgba(76, 175, 80, 0.08);
-  box-shadow: 
-    0 4px 24px rgba(0, 0, 0, 0.4),
-    0 0 20px rgba(var(--primary-rgb), 0.15);
+  background: rgba(76, 175, 80, 0.15);
 }
 
 .drop-zone.flash {
-  animation: flash-border 0.5s ease;
+  animation: flash-bg 0.5s ease;
 }
 
-@keyframes flash-border {
+@keyframes flash-bg {
   0% {
-    border-color: rgba(var(--primary-rgb), 0.8);
-    box-shadow: 
-      0 4px 24px rgba(0, 0, 0, 0.4),
-      0 0 30px rgba(var(--primary-rgb), 0.4);
+    background: rgba(76, 175, 80, 0.25);
   }
   100% {
-    border-color: rgba(76, 175, 80, 0.15);
-    box-shadow: 
-      0 4px 24px rgba(0, 0, 0, 0.4),
-      inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    background: rgba(18, 24, 20, 0.88);
   }
 }
 

@@ -5,8 +5,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use chrono::Local;
 use directories::UserDirs;
-use serde::Serialize;
-use tauri::Manager;
+use serde::{Deserialize, Serialize};
+use tauri::{Emitter, Manager};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 
@@ -21,14 +21,35 @@ pub struct AppPaths {
     pub vault_archives: PathBuf,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppSettings {
+    pub opacity: f64,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            opacity: 0.88,
+            width: 320,
+            height: 450,
+        }
+    }
+}
+
 pub struct AppState {
     pub paths: Mutex<Option<AppPaths>>,
+    pub settings: Mutex<AppSettings>,
+    pub settings_path: Mutex<Option<PathBuf>>,
 }
 
 impl Default for AppState {
     fn default() -> Self {
         Self {
             paths: Mutex::new(None),
+            settings: Mutex::new(AppSettings::default()),
+            settings_path: Mutex::new(None),
         }
     }
 }
@@ -364,6 +385,96 @@ fn open_file_location(file_path: String) -> Result<(), String> {
     Ok(())
 }
 
+fn load_settings(settings_path: &Path) -> AppSettings {
+    if settings_path.exists() {
+        if let Ok(content) = fs::read_to_string(settings_path) {
+            if let Ok(settings) = serde_json::from_str(&content) {
+                return settings;
+            }
+        }
+    }
+    AppSettings::default()
+}
+
+fn save_settings(settings_path: &Path, settings: &AppSettings) -> Result<(), String> {
+    let content = serde_json::to_string_pretty(settings)
+        .map_err(|e| format!("序列化设置失败: {}", e))?;
+    fs::write(settings_path, content)
+        .map_err(|e| format!("保存设置失败: {}", e))?;
+    Ok(())
+}
+
+#[tauri::command]
+fn get_settings(state: tauri::State<AppState>) -> Result<AppSettings, String> {
+    let settings = state.settings.lock().map_err(|e| e.to_string())?;
+    Ok(settings.clone())
+}
+
+#[tauri::command]
+fn update_settings(
+    opacity: Option<f64>,
+    width: Option<u32>,
+    height: Option<u32>,
+    state: tauri::State<AppState>,
+    app: tauri::AppHandle,
+) -> Result<AppSettings, String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    
+    if let Some(o) = opacity {
+        settings.opacity = o.clamp(0.3, 1.0);
+    }
+    if let Some(w) = width {
+        settings.width = w.clamp(200, 800);
+    }
+    if let Some(h) = height {
+        settings.height = h.clamp(300, 1000);
+    }
+    
+    // Apply settings to main window
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_size(tauri::Size::Physical(tauri::PhysicalSize {
+            width: settings.width,
+            height: settings.height,
+        }));
+        // Emit event to frontend for opacity update
+        let _ = window.emit("settings-changed", settings.clone());
+    }
+    
+    // Save to file
+    let settings_path = state.settings_path.lock().map_err(|e| e.to_string())?;
+    if let Some(path) = settings_path.as_ref() {
+        save_settings(path, &settings)?;
+    }
+    
+    Ok(settings.clone())
+}
+
+#[tauri::command]
+fn open_settings_window(app: tauri::AppHandle) -> Result<(), String> {
+    // Check if settings window already exists
+    if let Some(window) = app.get_webview_window("settings") {
+        let _ = window.show();
+        let _ = window.set_focus();
+        return Ok(());
+    }
+    
+    // Create new settings window
+    let _settings_window = tauri::WebviewWindowBuilder::new(
+        &app,
+        "settings",
+        tauri::WebviewUrl::App("/settings.html".into()),
+    )
+    .title("ogDesk 设置")
+    .inner_size(360.0, 400.0)
+    .resizable(false)
+    .decorations(true)
+    .center()
+    .build()
+    .map_err(|e| format!("创建设置窗口失败: {}", e))?;
+    
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -373,8 +484,31 @@ pub fn run() {
             match init_environment() {
                 Ok(paths) => {
                     let state = app.state::<AppState>();
-                    let mut state_paths = state.paths.lock().unwrap();
-                    *state_paths = Some(paths);
+                    
+                    // Setup settings path and load settings
+                    let settings_file = paths.vault_path.join("settings.json");
+                    let loaded_settings = load_settings(&settings_file);
+                    
+                    {
+                        let mut state_paths = state.paths.lock().unwrap();
+                        *state_paths = Some(paths);
+                    }
+                    {
+                        let mut state_settings = state.settings.lock().unwrap();
+                        *state_settings = loaded_settings.clone();
+                    }
+                    {
+                        let mut state_settings_path = state.settings_path.lock().unwrap();
+                        *state_settings_path = Some(settings_file);
+                    }
+                    
+                    // Apply loaded settings to main window
+                    if let Some(window) = app.get_webview_window("main") {
+                        let _ = window.set_size(tauri::Size::Physical(tauri::PhysicalSize {
+                            width: loaded_settings.width,
+                            height: loaded_settings.height,
+                        }));
+                    }
                 }
                 Err(e) => {
                     eprintln!("环境初始化失败: {}", e);
@@ -384,9 +518,10 @@ pub fn run() {
             // Setup system tray
             let show_item = MenuItem::with_id(app, "show", "显示窗口", true, None::<&str>)?;
             let hide_item = MenuItem::with_id(app, "hide", "隐藏窗口", true, None::<&str>)?;
+            let settings_item = MenuItem::with_id(app, "settings", "设置", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
             
-            let menu = Menu::with_items(app, &[&show_item, &hide_item, &quit_item])?;
+            let menu = Menu::with_items(app, &[&show_item, &hide_item, &settings_item, &quit_item])?;
             
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
@@ -404,6 +539,9 @@ pub fn run() {
                             if let Some(window) = app.get_webview_window("main") {
                                 let _ = window.hide();
                             }
+                        }
+                        "settings" => {
+                            let _ = open_settings_window(app.clone());
                         }
                         "quit" => {
                             app.exit(0);
@@ -430,7 +568,10 @@ pub fn run() {
             organize_file,
             get_archived_files,
             open_file,
-            open_file_location
+            open_file_location,
+            get_settings,
+            update_settings,
+            open_settings_window
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

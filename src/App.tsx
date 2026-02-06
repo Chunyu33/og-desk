@@ -28,6 +28,13 @@ interface DragDropPayload {
   position: { x: number; y: number };
 }
 
+// 设置类型
+interface Settings {
+  opacity: number;
+  width: number;
+  height: number;
+}
+
 function App() {
   // ========== 状态定义 ==========
   const [files, setFiles] = useState<ArchivedFile[]>([]);
@@ -35,6 +42,7 @@ function App() {
   const [isFlashing, setIsFlashing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<Category>("All");
+  const [opacity, setOpacity] = useState(0.88);
   const [contextMenu, setContextMenu] = useState<ContextMenuState>({
     visible: false,
     x: 0,
@@ -64,7 +72,26 @@ function App() {
   // 初始加载
   useEffect(() => {
     loadArchivedFiles();
+    // 加载初始设置
+    invoke<Settings>("get_settings").then((settings) => {
+      setOpacity(settings.opacity);
+    }).catch(console.error);
   }, [loadArchivedFiles]);
+
+  // 监听设置变化事件
+  useEffect(() => {
+    const setupSettingsListener = async () => {
+      const unlisten = await listen<Settings>("settings-changed", (event) => {
+        setOpacity(event.payload.opacity);
+      });
+      return unlisten;
+    };
+    
+    const unlistenPromise = setupSettingsListener();
+    return () => {
+      unlistenPromise.then((unlisten) => unlisten());
+    };
+  }, []);
 
   // ========== 事件监听 ==========
   // 点击任意位置关闭右键菜单
@@ -151,10 +178,16 @@ function App() {
   };
 
   // ========== 渲染 ==========
+  // 动态计算背景透明度样式
+  const dropZoneStyle = {
+    backgroundColor: `rgba(18, 24, 20, ${opacity})`,
+  };
+
   return (
     <main className="app-container">
       <div
         className={`drop-zone ${isDragOver ? "drag-over" : ""} ${isFlashing ? "flash" : ""}`}
+        style={dropZoneStyle}
         onDragOver={handleDragOver}
         onDrop={handleDrop}
       >
