@@ -34,6 +34,7 @@ interface Settings {
   opacity: number;
   width: number;
   height: number;
+  always_on_top: boolean;
 }
 
 function App() {
@@ -45,6 +46,7 @@ function App() {
   const [selectedCategory, setSelectedCategory] = useState<Category>("All");
   const [dateFilter, setDateFilter] = useState<DatePreset>("all");
   const [opacity, setOpacity] = useState(0.88);
+  const [isAlwaysOnTop, setIsAlwaysOnTop] = useState(true);
   const [contextMenu, setContextMenu] = useState<ContextMenuState>({
     visible: false,
     x: 0,
@@ -90,6 +92,7 @@ function App() {
     // 加载初始设置
     invoke<Settings>("get_settings").then((settings) => {
       setOpacity(settings.opacity);
+      setIsAlwaysOnTop(settings.always_on_top);
     }).catch(console.error);
   }, [loadArchivedFiles]);
 
@@ -98,6 +101,7 @@ function App() {
     const setupSettingsListener = async () => {
       const unlisten = await listen<Settings>("settings-changed", (event) => {
         setOpacity(event.payload.opacity);
+        setIsAlwaysOnTop(event.payload.always_on_top);
       });
       return unlisten;
     };
@@ -107,6 +111,17 @@ function App() {
       unlistenPromise.then((unlisten) => unlisten());
     };
   }, []);
+
+  // 切换窗口置顶状态
+  const toggleAlwaysOnTop = async () => {
+    const newValue = !isAlwaysOnTop;
+    try {
+      await invoke("update_settings", { alwaysOnTop: newValue });
+      setIsAlwaysOnTop(newValue);
+    } catch (error) {
+      console.error("切换置顶状态失败:", error);
+    }
+  };
 
   // ========== 事件监听 ==========
   // 点击任意位置关闭右键菜单
@@ -206,8 +221,12 @@ function App() {
         onDragOver={handleDragOver}
         onDrop={handleDrop}
       >
-        {/* 头部拖拽区域 - 支持拖动窗口 */}
-        <DropZoneHeader isDragOver={isDragOver} />
+        {/* 头部拖拽区域 - 支持拖动窗口和置顶切换 */}
+        <DropZoneHeader 
+          isDragOver={isDragOver} 
+          isAlwaysOnTop={isAlwaysOnTop}
+          onToggleAlwaysOnTop={toggleAlwaysOnTop}
+        />
 
         {/* 搜索和分类筛选栏 */}
         <FilterBar
@@ -226,7 +245,11 @@ function App() {
               {files.length === 0 ? "暂无归档文件" : "无匹配结果"}
             </p>
           ) : (
-            <FileList files={filteredFiles} onContextMenu={handleContextMenu} />
+            <FileList 
+              files={filteredFiles} 
+              onContextMenu={handleContextMenu} 
+              onFileNotFound={loadArchivedFiles}
+            />
           )}
         </div>
       </div>

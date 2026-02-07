@@ -15,6 +15,7 @@ export interface ArchivedFile {
 interface FileListProps {
   files: ArchivedFile[];
   onContextMenu: (e: React.MouseEvent, file: ArchivedFile) => void;
+  onFileNotFound?: () => void;
 }
 
 /**
@@ -35,12 +36,17 @@ function getCategoryIcon(category: string): string {
   }
 }
 
-export function FileList({ files, onContextMenu }: FileListProps) {
+export function FileList({ files, onContextMenu, onFileNotFound }: FileListProps) {
   // 单击打开文件
   const handleClick = async (file: ArchivedFile) => {
     try {
       await invoke("open_file", { filePath: file.path });
-    } catch (error) {
+    } catch (error: unknown) {
+      const errorMsg = String(error);
+      // 文件不存在时刷新列表
+      if (errorMsg.includes("不存在") || errorMsg.includes("not found")) {
+        onFileNotFound?.();
+      }
       console.error("打开文件失败:", error);
     }
   };

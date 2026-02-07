@@ -125,6 +125,47 @@ html, body, #root {
   font-weight: 500;
 }
 
+/* 置顶按钮 */
+.pin-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pin-button svg {
+  width: 16px;
+  height: 16px;
+  color: rgba(255, 255, 255, 0.3);
+  transition: all 0.2s ease;
+}
+
+.pin-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pin-button:hover svg {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.pin-button.active svg {
+  color: var(--primary);
+}
+
+.pin-button.active:hover svg {
+  color: var(--primary-light);
+}
+
 /* 筛选栏 - 紧凑单行布局 */
 .filter-bar {
   display: flex;
